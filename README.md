@@ -1,7 +1,7 @@
 # EquipGrid — Equipment Rental Platform (Server)
 
-**Live API URL:** `https://your-server-deployment-url.com`  
-**Client Repository:** `https://github.com/your-username/equipgrid-client`
+**Live API URL:** `https://equipgrid-server.vercel.app`  
+**Client Repository:** `https://github.com/codewarrior303/client`
 
 ## Purpose
 EquipGrid is a full-stack equipment rental marketplace backend built with Express.js, TypeScript, and MongoDB. It powers role-based authentication (`Customer`, `Owner`, `Admin`), server-side equipment search/filtering/sorting/pagination, Stripe Checkout payments, automated booking lifecycle management, and real-time analytics for Owners and Admins.

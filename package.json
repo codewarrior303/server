@@ -10,11 +10,19 @@
     "start": "node dist/index.js",
     "seed": "tsx src/seed.ts"
   },
-  "keywords": ["equipment-rental", "express", "mongodb", "stripe", "jwt"],
+  "keywords": [
+    "equipment-rental",
+    "express",
+    "mongodb",
+    "stripe",
+    "jwt"
+  ],
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@better-auth/mongo-adapter": "^1.7.28",
     "bcryptjs": "^3.0.3",
+    "better-auth": "^1.7.28",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^17.3.1",
@@ -22,7 +30,7 @@
     "jsonwebtoken": "^9.0.3",
     "mongodb": "^7.0.0",
     "node-cron": "^4.0.7",
-    "nodemailer": "^7.0.3",
+    "nodemailer": "^10.6.1",
     "stripe": "^20.1.0"
   },
   "devDependencies": {

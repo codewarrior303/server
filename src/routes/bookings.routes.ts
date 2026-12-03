@@ -172,6 +172,11 @@ router.post('/verify-payment', verifyToken, async (req: AuthRequest, res: Respon
       return;
     }
 
+    if (booking.customerId.toString() !== req.user!.userId && req.user!.role !== 'Admin') {
+      res.status(403).json({ success: false, message: 'Forbidden: You cannot verify another user booking' });
+      return;
+    }
+
     // Idempotency check
     const existingPayment = await collections.payments().findOne({ stripeSessionId: session.id });
     if (existingPayment) {
@@ -286,6 +291,11 @@ router.patch('/:id/status', verifyToken, verifyOwnerOrAdmin, async (req: AuthReq
     const { bookingStatus } = req.body;
     if (!ObjectId.isValid(id)) {
       res.status(400).json({ success: false, message: 'Invalid booking ID' });
+      return;
+    }
+
+    if (!['Pending', 'Confirmed', 'Completed', 'Cancelled'].includes(bookingStatus)) {
+      res.status(400).json({ success: false, message: 'Invalid booking status' });
       return;
     }
 

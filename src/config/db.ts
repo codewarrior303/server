@@ -18,7 +18,10 @@ export async function connectDB(): Promise<Db> {
     throw new Error('MONGODB_URI environment variable is not defined');
   }
 
-  client = new MongoClient(uri);
+  client = new MongoClient(uri, {
+    serverSelectionTimeoutMS: 5000,
+    connectTimeoutMS: 5000,
+  });
   await client.connect();
 
   const dbName = new URL(uri.replace('mongodb+srv://', 'https://').replace('mongodb://', 'https://')).pathname.replace('/', '') || 'equipgrid';

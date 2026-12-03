@@ -128,53 +128,8 @@ router.post('/login', async (req: Request, res: Response) => {
   }
 });
 
-router.post('/google', async (req: Request, res: Response) => {
-  try {
-    const { name, email, photo } = req.body;
-    if (!email) {
-      res.status(400).json({ success: false, message: 'Google account email is required' });
-      return;
-    }
-
-    const normalizedEmail = String(email).trim().toLowerCase();
-    let user = await collections.users().findOne({ email: normalizedEmail });
-
-    if (!user) {
-      const now = new Date();
-      const newUser = {
-        name: name?.trim() || normalizedEmail.split('@')[0],
-        email: normalizedEmail,
-        photo: photo?.trim() || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&q=80',
-        role: 'Customer' as UserRole, // Default role for Google login
-        phone: '',
-        address: '',
-        provider: 'google' as const,
-        createdAt: now,
-        updatedAt: now,
-      };
-      const result = await collections.users().insertOne(newUser);
-      user = { ...newUser, _id: result.insertedId };
-    }
-
-    const token = signToken({
-      userId: user._id!.toString(),
-      email: user.email,
-      role: user.role,
-      name: user.name,
-    });
-
-    res.cookie('accessToken', token, cookieOptions);
-    res.json({
-      success: true,
-      message: 'Google login successful',
-      token,
-      user: sanitizeUser(user),
-    });
-  } catch (error) {
-    console.error('Google login error:', error);
-    res.status(500).json({ success: false, message: 'Failed to authenticate with Google' });
-  }
-});
+// Note: Google social login is handled securely by Better Auth (/api/auth/sign-in/social)
+// with real OAuth state & token verification. Unverified /auth/google body-only login was removed.
 
 router.get('/me', verifyToken, async (req: AuthRequest, res: Response) => {
   try {

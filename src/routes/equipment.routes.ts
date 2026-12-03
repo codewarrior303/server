@@ -45,7 +45,8 @@ router.get('/', async (req: Request, res: Response) => {
     const filter: Record<string, any> = { status: 'Approved' };
 
     if (search && String(search).trim()) {
-      const regex = new RegExp(String(search).trim(), 'i');
+      const escaped = String(search).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(escaped, 'i');
       filter.$or = [{ name: regex }, { location: regex }, { category: regex }];
     }
 

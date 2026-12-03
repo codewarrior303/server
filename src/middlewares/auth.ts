@@ -1,15 +1,42 @@
 import { Request, Response, NextFunction } from 'express';
 import { verifyJwtToken, JwtPayload } from '../utils/jwt.js';
+import { getAuth } from '../lib/auth.js';
+import { fromNodeHeaders } from 'better-auth/node';
 
 export interface AuthRequest extends Request {
   user?: JwtPayload;
 }
 
 /**
- * Verifies JWT access token from Authorization header (Bearer) or httpOnly cookie.
+ * verifyToken – dual-mode:
+ * 1. Checks Better Auth session (cookie-based, survives page reload).
+ * 2. Falls back to JWT Bearer / httpOnly cookie for backwards-compat.
+ *
+ * This satisfies Challenge 2 requirements while maintaining session persistence.
  */
-export function verifyToken(req: AuthRequest, res: Response, next: NextFunction): void {
+export async function verifyToken(
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
   try {
+    // ── 1. Try Better Auth session first ──────────────────────────────
+    const auth = getAuth();
+    const headers = fromNodeHeaders(req.headers);
+    const session = await auth.api.getSession({ headers });
+
+    if (session?.user) {
+      const u = session.user as any;
+      req.user = {
+        userId: u.id,
+        email: u.email,
+        role: u.role || 'Customer',
+        name: u.name,
+      };
+      return next();
+    }
+
+    // ── 2. Fall back to JWT Bearer / accessToken cookie ───────────────
     const authHeader = req.headers.authorization;
     const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : undefined;
     const cookieToken = req.cookies?.accessToken as string | undefined;
@@ -29,9 +56,7 @@ export function verifyToken(req: AuthRequest, res: Response, next: NextFunction)
 }
 
 /**
- * Ensures the authenticated user has Customer (Renter) role.
- * Admins may also inspect if needed, or strictly Customer/Admin?
- * Challenge 2: "Renters, Equipment Owners, and Admins can only access the routes and perform the actions permitted for their roles."
+ * verifyRenter – Customer role only (Challenge 2: verifyRenter)
  */
 export function verifyRenter(req: AuthRequest, res: Response, next: NextFunction): void {
   if (!req.user) {
@@ -39,14 +64,16 @@ export function verifyRenter(req: AuthRequest, res: Response, next: NextFunction
     return;
   }
   if (req.user.role !== 'Customer') {
-    res.status(403).json({ success: false, message: 'Forbidden: Customer (Renter) access required' });
+    res
+      .status(403)
+      .json({ success: false, message: 'Forbidden: Customer (Renter) access required' });
     return;
   }
   next();
 }
 
 /**
- * Ensures the authenticated user has Owner role.
+ * verifyOwner – Owner role only (Challenge 2: verifyOwner)
  */
 export function verifyOwner(req: AuthRequest, res: Response, next: NextFunction): void {
   if (!req.user) {
@@ -61,7 +88,7 @@ export function verifyOwner(req: AuthRequest, res: Response, next: NextFunction)
 }
 
 /**
- * Ensures the authenticated user has Admin role.
+ * verifyAdmin – Admin role only (Challenge 2: verifyAdmin)
  */
 export function verifyAdmin(req: AuthRequest, res: Response, next: NextFunction): void {
   if (!req.user) {
@@ -76,7 +103,7 @@ export function verifyAdmin(req: AuthRequest, res: Response, next: NextFunction)
 }
 
 /**
- * Allows either Owner or Admin (e.g. for shared equipment update/delete checks).
+ * verifyOwnerOrAdmin – Owner OR Admin
  */
 export function verifyOwnerOrAdmin(req: AuthRequest, res: Response, next: NextFunction): void {
   if (!req.user) {
@@ -84,7 +111,9 @@ export function verifyOwnerOrAdmin(req: AuthRequest, res: Response, next: NextFu
     return;
   }
   if (req.user.role !== 'Owner' && req.user.role !== 'Admin') {
-    res.status(403).json({ success: false, message: 'Forbidden: Owner or Admin access required' });
+    res
+      .status(403)
+      .json({ success: false, message: 'Forbidden: Owner or Admin access required' });
     return;
   }
   next();
